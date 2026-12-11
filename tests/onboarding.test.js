@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const Shared = require('../shared.js');
+const I18n = require('../i18n.js');
 const source = readFileSync('onboarding.js', 'utf8');
 
 async function harness(options = {}) {
@@ -20,7 +21,7 @@ async function harness(options = {}) {
   const messages = [], opened = [], focused = [], removed = [], timers = [], stored = {};
   const chrome = {
     storage: { local: {
-      get: async () => ({ chatAlertSettings: settings }),
+      get: async () => ({ chatAlertSettings: settings, uiLanguage: options.uiLanguage }),
       set: async values => {
         if (values.chatAlertSettings) settings = values.chatAlertSettings;
         Object.assign(stored, values);
@@ -41,9 +42,9 @@ async function harness(options = {}) {
     windows: { update: async () => {} }
   };
   const context = vm.createContext({
-    ChatDingerShared: Shared, chrome,
+    ChatDingerShared: Shared, ChatDingerI18n: I18n, chrome,
     setTimeout: (callback, delay) => timers.push({ callback, delay }),
-    document: { getElementById: element, createElement: () => ({}), addEventListener() {} }
+    document: { getElementById: element, createElement: () => ({}), querySelectorAll: () => [], addEventListener() {} }
   });
   vm.runInContext(source, context);
   await new Promise(resolve => setImmediate(resolve));
@@ -205,4 +206,11 @@ test('reopened setup preserves an existing sound outside the short list', async 
   assert.equal(h.element('sound').children.at(-1).textContent, 'Alert');
   await h.element('open-chatgpt').listeners.click();
   assert.equal(h.settings().selectedSound, 'alert.mp3');
+});
+
+test('setup honors an explicitly selected Chinese UI language', async () => {
+  const h = await harness({ uiLanguage: 'zh-CN' });
+  await h.flushTimers();
+  assert.equal(h.element('test-sound').textContent, '▶ 再次试听');
+  assert.match(h.element('sound-status').textContent, /提示音/);
 });

@@ -78,6 +78,14 @@ Read [SELECTOR_UPDATES.md](SELECTOR_UPDATES.md) for selector repairs.
 Read [the alert service guide](services/health-alerts/README.md) for owner email alerts.
 The alert service is separate from the website and requires deployment.
 
+### Advanced selectors and diagnostics
+
+If ChatGPT changes its interface, open **Settings → Advanced: DOM selectors**. Add one CSS selector per line and save. Local additions are merged with server and built-in rules; a server refresh never replaces the local list. Leave the local list empty for the original default behavior. **View server rules** expands a read-only view of the current server cache.
+
+To investigate a missed alert, open the affected ChatGPT tab, start diagnosis from the same advanced section, reproduce one reply, and reopen the extension. It remembers the test tab while recording. Mark whether you heard the sound, then select **Finish & copy report**. Paste the report into an AI support conversation, or use **Save full JSON** to attach the retained evidence. Nothing is automatically uploaded by the recorder. For more details and a manual fallback, see [Maintenance and troubleshooting](maintenance/README.md).
+
+The interface supports English (default) and Simplified Chinese. Select **Language** in Settings. Selector syntax, machine-readable diagnostic fields, and the English diagnostic instruction remain unchanged.
+
 ## Install from source
 
 1. Install Chrome 116+.

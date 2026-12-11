@@ -41,7 +41,10 @@ const SELECTOR_LENGTH_LIMIT = 240;
 
 let settings = normalizeSettings({});
 let currentChatGptSelectors = [...CHATGPT_BUTTON_SELECTORS];
+let serverSelectors = [];
+let localSelectors = [];
 let detector = null;
+let diagnosticSession = null;
 let generationTimeStart = null;
 let completionInFlight = false;
 let completionQueue = Promise.resolve();
@@ -65,6 +68,7 @@ window.addEventListener(INSTANCE_EVENT, retireInvalidContext);
 function dispose() {
   if (disposed) return;
   disposed = true;
+  diagnosticSession?.discard();
   detector?.stop();
   window.removeEventListener('DOMContentLoaded', init);
   window.removeEventListener('pagehide', onPageHide);
@@ -85,6 +89,7 @@ function dispose() {
 function recordSoundEvent(outcome) {
   soundEvents.push({ at: Date.now(), outcome });
   if (soundEvents.length > 12) soundEvents.shift();
+  diagnosticSession?.noteEvent({ event: 'sound', outcome });
 }
 
 function normalizeSettings(rawSettings) {
@@ -119,20 +124,26 @@ function validatedSelectorList(value) {
   return [...new Set(value.slice(0, SELECTOR_LIMIT).filter(isSafeSelector))];
 }
 
-function applyCustomSelectors(rawSelectors) {
-  const custom = Shared?.validateSelectorConfig?.(rawSelectors);
-  if (!custom) {
-    currentChatGptSelectors = [...CHATGPT_BUTTON_SELECTORS];
-    return;
-  }
-  const mainButtonSelectors = validatedSelectorList(custom.mainButtonSelectors);
-  currentChatGptSelectors = [...new Set([...mainButtonSelectors, ...CHATGPT_BUTTON_SELECTORS])];
+function readServerSelectors(rawSelectors) {
+  const custom = Shared.validateSelectorConfig(rawSelectors);
+  return custom ? validatedSelectorList(custom.mainButtonSelectors) : [];
+}
+
+function applySelectorSources() {
+  const previousRevision = Shared.selectorFingerprint(currentChatGptSelectors);
+  currentChatGptSelectors = [...new Set([...localSelectors, ...serverSelectors, ...CHATGPT_BUTTON_SELECTORS])];
+  detector?.setSelectors(currentChatGptSelectors);
+  diagnosticSession?.noteEvent({ event: 'selector_update', previousRevision,
+    selectorRevision: Shared.selectorFingerprint(currentChatGptSelectors),
+    localCount: localSelectors.length, serverCount: serverSelectors.length });
 }
 
 async function loadState() {
-  const result = await chrome.storage.local.get(['chatAlertSettings', 'customSelectors']);
+  const result = await chrome.storage.local.get(['chatAlertSettings', 'customSelectors', 'localMainButtonSelectors']);
   settings = normalizeSettings(result.chatAlertSettings);
-  applyCustomSelectors(result.customSelectors);
+  serverSelectors = readServerSelectors(result.customSelectors);
+  localSelectors = Shared.validateLocalSelectors(result.localMainButtonSelectors, document) || [];
+  applySelectorSources();
 }
 
 function markGenerationEnd() {
@@ -308,6 +319,39 @@ function setAudioFailure(failed) {
   publishHealth();
 }
 
+function diagnosticEvidence({ scan = false, since = null } = {}) {
+  const status = scan ? currentStatus() : {
+    ...effectiveHealth(detector?.getStatus()), contentBuild: CONTENT_BUILD,
+    selectorRevision: Shared.selectorFingerprint(currentChatGptSelectors), audioFailed
+  };
+  const detectorEvidence = detector?.getDiagnostics?.({ scan }) || null;
+  if (since !== null && detectorEvidence && Number.isFinite(detectorEvidence.traceStartedAt)) {
+    detectorEvidence.events = detectorEvidence.events.filter(event => detectorEvidence.traceStartedAt + event.ms >= since);
+  }
+  return { success: true, status,
+    detector: detectorEvidence,
+    selectorSources: { localCount: localSelectors.length, serverCount: serverSelectors.length,
+      effectiveCount: currentChatGptSelectors.length },
+    sound: { enabled: settings.enabled, notifyOnActiveTab: settings.notifyOnActiveTab,
+      volume: settings.volume, failed: audioFailed, events: soundEvents
+        .filter(event => since === null || event.at >= since).map(event => ({ ...event })) } };
+}
+
+function diagnosticSnapshot(startedAt) {
+  const evidence = diagnosticEvidence({ since: startedAt });
+  const sources = { local: [...localSelectors], server: [...serverSelectors], builtIn: [...CHATGPT_BUTTON_SELECTORS] };
+  return {
+    status: { state: evidence.status.state, code: evidence.status.code, enabled: evidence.status.enabled,
+      monitoring: evidence.status.monitoring, isGenerating: evidence.status.isGenerating, audioFailed,
+      attempts: evidence.status.attempts, selectorRevision: evidence.status.selectorRevision },
+    signals: evidence.detector?.signals, detectorControls: evidence.detector?.controls,
+    selectors: sources, dom: globalThis.ChatDingerDiagnostics.captureControls(document, sources,
+      globalThis.ChatDingerDetector, Shared.getChatGPTButtonState),
+    sound: { enabled: settings.enabled, notifyOnActiveTab: settings.notifyOnActiveTab, volume: settings.volume,
+      lastEvent: evidence.sound.events.at(-1) || null }
+  };
+}
+
 function onRuntimeMessage(message, sender, sendResponse) {
   if (message?.target === 'offscreen') return false;
   if (message?.action === 'getStatus') {
@@ -315,10 +359,19 @@ function onRuntimeMessage(message, sender, sendResponse) {
     return false;
   }
   if (message?.action === 'getDiagnostics' && sender?.id === chrome.runtime.id && !sender.tab) {
-    sendResponse({ success: true, status: currentStatus(),
-      detector: detector?.getDiagnostics?.() || null,
-      sound: { enabled: settings.enabled, notifyOnActiveTab: settings.notifyOnActiveTab,
-        volume: settings.volume, failed: audioFailed, events: soundEvents.map(event => ({ ...event })) } });
+    sendResponse(diagnosticEvidence({ scan: true }));
+    return false;
+  }
+  if (['diagnosticSessionStatus', 'startDiagnosticSession', 'finishDiagnosticSession', 'discardDiagnosticSession'].includes(message?.action)) {
+    if (sender?.id !== chrome.runtime.id || sender.tab) return false;
+    if (!diagnosticSession) { sendResponse({ success: false, code: 'diagnosis_unavailable' }); return false; }
+    let report;
+    switch (message.action) {
+      case 'startDiagnosticSession': diagnosticSession.start(); break;
+      case 'finishDiagnosticSession': report = diagnosticSession.finish('user_finished', message.heardSound); break;
+      case 'discardDiagnosticSession': diagnosticSession.discard(); break;
+    }
+    sendResponse({ success: true, session: diagnosticSession.status(), ...(report ? { report } : {}) });
     return false;
   }
   if (message?.action === 'setAudioHealth' && sender?.id === chrome.runtime.id
@@ -346,9 +399,12 @@ function onStorageChanged(changes, namespace) {
     detector?.setEnabled(settings.enabled);
     if (!settings.enabled || !settings.markUnreadTab) clearUnreadTitle();
   }
-  if (changes.customSelectors) {
-    applyCustomSelectors(changes.customSelectors.newValue);
-    detector?.setSelectors(currentChatGptSelectors);
+  if (changes.customSelectors || changes.localMainButtonSelectors) {
+    if (changes.customSelectors) serverSelectors = readServerSelectors(changes.customSelectors.newValue);
+    if (changes.localMainButtonSelectors) {
+      localSelectors = Shared.validateLocalSelectors(changes.localMainButtonSelectors.newValue, document) || [];
+    }
+    applySelectorSources();
     detector?.check();
   }
 }
@@ -370,13 +426,27 @@ async function init() {
   detector = globalThis.ChatDingerDetector.create({
     document, window, getButtonState: Shared.getChatGPTButtonState,
     refresh: async () => {
-      const result = await chrome.runtime.sendMessage({ action: 'refreshSelectors', reason: 'recovery' });
-      if (result?.config) {
-        applyCustomSelectors(result.config);
+      diagnosticSession?.noteEvent({ event: 'selector_refresh_start' });
+      let result;
+      try {
+        result = await chrome.runtime.sendMessage({ action: 'refreshSelectors', reason: 'recovery' });
+      } catch (error) {
+        diagnosticSession?.noteEvent({ event: 'selector_refresh_result', success: false });
+        throw error;
       }
-      return result;
+      diagnosticSession?.noteEvent({ event: 'selector_refresh_result', success: result?.success === true,
+        retryAfterMs: Number.isFinite(result?.retryAfterMs) ? result.retryAfterMs : null });
+      if (result?.success && result.config) {
+        // Read storage again rather than letting an in-flight recovery replace
+        // a newer local edit. The detector must not apply the raw server config.
+        const stored = await chrome.storage.local.get('customSelectors');
+        serverSelectors = readServerSelectors(stored.customSelectors);
+        applySelectorSources();
+      }
+      return { success: result?.success, retryAfterMs: result?.retryAfterMs };
     },
     onHealth: publishHealth,
+    onTrace: entry => diagnosticSession?.noteEvent(entry),
     onComplete: duration => {
       completionQueue = completionQueue.catch(() => {}).then(() => {
         if (!contextAlive()) return;
@@ -388,6 +458,11 @@ async function init() {
   detector.setSelectors(currentChatGptSelectors);
   detector.setEnabled(settings.enabled);
   detector.start();
+  if (globalThis.ChatDingerDiagnostics) {
+    diagnosticSession = globalThis.ChatDingerDiagnostics.createSession({
+      window, document, capture: diagnosticSnapshot, finalEvidence: startedAt => diagnosticEvidence({ since: startedAt })
+    });
+  }
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -395,6 +470,7 @@ async function init() {
 }
 
 function onPageHide() {
+  if (diagnosticSession?.status().phase === 'recording') diagnosticSession.finish('page_navigation');
   detector?.stop();
 }
 

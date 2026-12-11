@@ -10,39 +10,39 @@
   <div class="wrap">
     <header class="masthead">
       <span class="wordmark">chat ding(er)</span>
-      <button id="save-snapshot" class="icon-button" type="button" aria-label="Save a metrics snapshot" title="Save a snapshot">
+      <button id="save-snapshot" class="icon-button" type="button" aria-label="Save a metrics snapshot" title="Save a snapshot" data-i18n-aria-label="Save a metrics snapshot" data-i18n-title="Save a snapshot">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 5.5 9.5 3h5L16 5.5h3.5A1.5 1.5 0 0 1 21 7v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19V7a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="12.5" r="4"/></svg>
       </button>
     </header>
-    <div class="tabs" role="tablist" aria-label="Popup pages">
-      <button class="tabbtn" id="tab-stats-btn" type="button" role="tab" aria-controls="tab-stats" aria-selected="true">metrics</button>
-      <button class="tabbtn" id="tab-settings-btn" type="button" role="tab" aria-controls="tab-settings" aria-selected="false">settings</button>
+    <div class="tabs" role="tablist" aria-label="Popup pages" data-i18n-aria-label="Popup pages">
+      <button class="tabbtn" id="tab-stats-btn" type="button" role="tab" aria-controls="tab-stats" aria-selected="true" data-i18n="metrics">metrics</button>
+      <button class="tabbtn" id="tab-settings-btn" type="button" role="tab" aria-controls="tab-settings" aria-selected="false" data-i18n="settings">settings</button>
     </div>
 
     <section id="health" class="health status-panel" data-state="checking" aria-live="polite" aria-atomic="true">
       <span class="health-dot" aria-hidden="true"></span>
-      <div class="health-copy"><div id="health-title" class="health-title">Connecting to ChatGPT</div><div id="health-detail" class="health-detail">Chat Dinger is checking the connection.</div></div>
-      <label class="health-switch" for="quick-enabled-toggle">Alerts<input class="checkbox" id="quick-enabled-toggle" type="checkbox"></label>
+      <div class="health-copy"><div id="health-title" class="health-title" data-i18n="Connecting to ChatGPT">Connecting to ChatGPT</div><div id="health-detail" class="health-detail" data-i18n="Chat Dinger is checking the connection.">Chat Dinger is checking the connection.</div></div>
+      <label class="health-switch" for="quick-enabled-toggle"><span data-i18n="Alerts">Alerts</span><input class="checkbox" id="quick-enabled-toggle" type="checkbox"></label>
       <div class="health-actions">
-        <button id="health-action" class="health-action hidden" type="button">Open ChatGPT</button>
-        <button id="health-report" class="health-action health-report hidden" type="button">Report problem</button>
+        <button id="health-action" class="health-action hidden" type="button" data-i18n="Open ChatGPT">Open ChatGPT</button>
+        <button id="health-report" class="health-action health-report hidden" type="button" data-i18n="Report problem">Report problem</button>
       </div>
     </section>
 
     <div class="content">
       <section id="tab-stats" role="tabpanel" aria-labelledby="tab-stats-btn">
         <div class="wait-metric">
-          <div class="metric-heading"><span class="eyebrow">Total wait time</span><span class="period">All time</span></div>
-          <div id="hud-wait-time" class="time-value" aria-label="0 seconds"><span>0<span class="time-unit">s</span></span></div>
+          <div class="metric-heading"><span class="eyebrow" data-i18n="Total wait time">Total wait time</span><span class="period" data-i18n="All time">All time</span></div>
+          <div id="hud-wait-time" class="time-value" aria-label="0 seconds"><span>0<span class="time-unit" data-i18n="s">s</span></span></div>
         </div>
-        <div class="dings-row"><span class="eyebrow">Total dings</span><span id="hud-lifetime" class="dings-value">0</span></div>
-        <div class="milestone-heading"><h2 class="eyebrow">Milestones</h2><button id="view-milestones" class="text-button" type="button" aria-expanded="false" aria-controls="milestone-list">View all</button></div>
+        <div class="dings-row"><span class="eyebrow" data-i18n="Total dings">Total dings</span><span id="hud-lifetime" class="dings-value">0</span></div>
+        <div class="milestone-heading"><h2 class="eyebrow" data-i18n="Milestones">Milestones</h2><button id="view-milestones" class="text-button" type="button" aria-expanded="false" aria-controls="milestone-list" data-i18n="View all">View all</button></div>
         <div id="featured-milestone" class="milestone-card" data-empty="true">
           <span id="milestone-stamp" class="milestone-stamp" aria-hidden="true">01</span>
-          <div><h3 id="milestone-title">Your first ding.</h3><p id="milestone-detail">One completed response starts your collection.</p></div>
+          <div><h3 id="milestone-title" data-i18n="Your first ding.">Your first ding.</h3><p id="milestone-detail" data-i18n="One completed response starts your collection.">One completed response starts your collection.</p></div>
         </div>
         <div id="milestone-list" class="hidden">
-          <p id="milestone-count" class="milestone-count">0 of 10 reached</p>
+          <p id="milestone-count" class="milestone-count" data-i18n="0 of 10 reached">0 of 10 reached</p>
           <ul id="milestone-items" class="milestone-list"></ul>
         </div>
         <p id="metrics-error" class="metrics-error hidden" role="status"></p>
@@ -50,43 +50,89 @@
 
       <section id="tab-settings" class="hidden" role="tabpanel" aria-labelledby="tab-settings-btn">
         <div class="settings-group">
-          <h2 class="eyebrow">Alerts</h2>
-          <div class="setting-row"><label for="enabled-toggle">Enable Chat Dinger</label><input class="checkbox" id="enabled-toggle" type="checkbox"></div>
+          <h2 class="eyebrow" data-i18n="Alerts">Alerts</h2>
+          <div class="setting-row"><label for="enabled-toggle" data-i18n="Enable Chat Dinger">Enable Chat Dinger</label><input class="checkbox" id="enabled-toggle" type="checkbox"></div>
           <div class="setting-row">
-            <label for="active-tab-toggle">Sound in the active tab<span class="setting-note">Also ding while you view ChatGPT.</span></label>
+            <label for="active-tab-toggle"><span data-i18n="Sound in the active tab">Sound in the active tab</span><span class="setting-note" data-i18n="Also ding while you view ChatGPT.">Also ding while you view ChatGPT.</span></label>
             <input class="checkbox" id="active-tab-toggle" type="checkbox">
           </div>
-          <div class="setting-row"><label for="system-notification-toggle">Desktop notifications<span class="setting-note">When you use another tab or window.</span></label><input class="checkbox" id="system-notification-toggle" type="checkbox"></div>
-          <div class="setting-row"><label for="unread-tab-toggle">Mark the tab until I open the response<span class="setting-note">A yellow dot replaces the tab icon when a response finishes in another tab.</span></label><input class="checkbox" id="unread-tab-toggle" type="checkbox"></div>
+          <div class="setting-row"><label for="system-notification-toggle"><span data-i18n="Desktop notifications">Desktop notifications</span><span class="setting-note" data-i18n="When you use another tab or window.">When you use another tab or window.</span></label><input class="checkbox" id="system-notification-toggle" type="checkbox"></div>
+          <div class="setting-row"><label for="unread-tab-toggle"><span data-i18n="Mark the tab until I open the response">Mark the tab until I open the response</span><span class="setting-note" data-i18n="A yellow dot replaces the tab icon when a response finishes in another tab.">A yellow dot replaces the tab icon when a response finishes in another tab.</span></label><input class="checkbox" id="unread-tab-toggle" type="checkbox"></div>
         </div>
 
         <div class="settings-group">
-          <h2 class="eyebrow"><label for="sound-select">Sound</label></h2>
-          <div class="sound-row"><select class="dropdown" id="sound-select"></select><button id="test-sound" class="test-button" type="button" aria-label="Test sound">Test</button></div>
-          <div class="volume-heading"><output id="volume-value" class="volume-display" for="volume-slider">Volume: 70%</output></div>
+          <h2 class="eyebrow"><label for="sound-select" data-i18n="Sound">Sound</label></h2>
+          <div class="sound-row"><select class="dropdown" id="sound-select"></select><button id="test-sound" class="test-button" type="button" aria-label="Test sound" data-i18n="Test" data-i18n-aria-label="Test sound">Test</button></div>
+          <div class="volume-heading"><output id="volume-value" class="volume-display" for="volume-slider" data-i18n="Volume: 70%">Volume: 70%</output></div>
           <div class="slider-wrap">
-            <span class="muted">Low</span>
-            <div class="slider"><div class="slider-track"></div><div class="slider-thumb" id="volume-thumb" style="left:70%"></div><input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="Notification volume"></div>
-            <span class="muted">High</span>
+            <span class="muted" data-i18n="Low">Low</span>
+            <div class="slider"><div class="slider-track"></div><div class="slider-thumb" id="volume-thumb" style="left:70%"></div><input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="Notification volume" data-i18n-aria-label="Notification volume"></div>
+            <span class="muted" data-i18n="High">High</span>
           </div>
         </div>
 
+        <div class="settings-group">
+          <div class="setting-row"><label for="ui-language" data-i18n="Language">Language</label><select id="ui-language" class="dropdown language-select"><option value="en">English</option><option value="zh-CN">简体中文</option></select></div>
+        </div>
+
+        <details id="advanced-selectors" class="settings-group selector-group">
+          <summary class="eyebrow" data-i18n="Advanced: DOM selectors">Advanced: DOM selectors</summary>
+          <label for="local-selectors" data-i18n="Local additions (one CSS selector per line)">Local additions (one CSS selector per line)</label>
+          <p class="setting-note" data-i18n="Combined with server and built-in rules. Server refresh cannot overwrite your additions. Save an empty list to clear only local rules.">Combined with server and built-in rules. Server refresh cannot overwrite your additions. Save an empty list to clear only local rules.</p>
+          <textarea id="local-selectors" rows="4" spellcheck="false" placeholder='button[aria-label="Stop"]'></textarea>
+          <div class="diagnose-row">
+            <button id="save-local-selectors" class="secondary-button" type="button" data-i18n="Save local selectors">Save local selectors</button>
+            <button id="view-server-selectors" class="text-button" type="button" aria-expanded="false" aria-controls="server-selectors" data-i18n="View server rules">View server rules</button>
+          </div>
+          <textarea id="server-selectors" class="hidden" rows="4" readonly spellcheck="false" aria-label="Server rules (read-only)" data-i18n-aria-label="Server rules (read-only)"></textarea>
+          <p id="selector-feedback" class="setting-note" role="status" aria-live="polite"></p>
+          <div class="diagnose-panel" aria-label="Guided diagnosis" data-i18n-aria-label="Guided diagnosis">
+            <div class="diagnose-row">
+              <button id="diagnose-primary" class="secondary-button" type="button" disabled data-i18n="Start diagnosis">Start diagnosis</button>
+              <button id="diagnose-discard" class="text-button hidden" type="button" data-i18n="Discard">Discard</button>
+              <button id="diagnose-return" class="text-button hidden" type="button" data-i18n="Open test chat">Open test chat</button>
+            </div>
+            <p id="diagnose-guide" class="setting-note" role="status" aria-live="polite" data-i18n="Record one reply if alerts do not work.">Record one reply if alerts do not work.</p>
+            <div id="diagnose-observation" class="diagnose-row hidden">
+              <label for="diagnose-heard" data-i18n="Did you hear a ding?">Did you hear a ding?</label>
+              <select id="diagnose-heard" class="dropdown">
+                <option value="unsure" data-i18n="Not sure">Not sure</option>
+                <option value="heard" data-i18n="Yes">Yes</option>
+                <option value="not_heard" data-i18n="No">No</option>
+              </select>
+            </div>
+            <div class="diagnose-row">
+              <button id="diagnose-download" class="text-button hidden" type="button" data-i18n="Save full JSON">Save full JSON</button>
+              <button id="diagnose-restart" class="text-button hidden" type="button" data-i18n="Start a new diagnosis">Start a new diagnosis</button>
+            </div>
+            <textarea id="diagnose-report" class="hidden" rows="4" readonly aria-label="Guided diagnostic report" data-i18n-aria-label="Guided diagnostic report"></textarea>
+          </div>
+          <div class="diagnostic-project-setting">
+            <label for="diagnostic-project" data-i18n="Project name for AI diagnosis">Project name for AI diagnosis</label>
+            <div class="diagnose-row">
+              <input id="diagnostic-project" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="rumblelab/chatdinger">
+              <button id="save-diagnostic-project" class="secondary-button" type="button" data-i18n="Save">Save</button>
+            </div>
+            <p class="setting-note" data-i18n="Included with the English diagnosis instruction in copied and saved reports. Leave blank and save to restore the default.">Included with the English diagnosis instruction in copied and saved reports. Leave blank and save to restore the default.</p>
+          </div>
+        </details>
+
         <div class="settings-group reset-group">
-          <div class="setting-row"><div class="setting-copy">Settings &amp; stats<span class="setting-note">Stored on this device.</span></div><button id="delete-stats" class="danger-button" type="button">Reset</button></div>
-          <div id="delete-confirm" class="confirm-row hidden" role="group" aria-label="Confirm reset">
-            <span class="confirm-copy">Reset all settings and stats?</span>
-            <button id="cancel-delete" class="secondary-button" type="button">Cancel</button>
-            <button id="confirm-delete" class="danger-button" type="button">Yes, reset</button>
+          <div class="setting-row"><div class="setting-copy"><span data-i18n="Settings &amp; stats">Settings &amp; stats</span><span class="setting-note" data-i18n="Stored on this device.">Stored on this device.</span></div><button id="delete-stats" class="danger-button" type="button" data-i18n="Reset">Reset</button></div>
+          <div id="delete-confirm" class="confirm-row hidden" role="group" aria-label="Confirm reset" data-i18n-aria-label="Confirm reset">
+            <span class="confirm-copy" data-i18n="Reset all settings and stats?">Reset all settings and stats?</span>
+            <button id="cancel-delete" class="secondary-button" type="button" data-i18n="Cancel">Cancel</button>
+            <button id="confirm-delete" class="danger-button" type="button" data-i18n="Yes, reset">Yes, reset</button>
           </div>
         </div>
 
         <div class="settings-group diagnostics-group">
-          <h2 class="eyebrow">Diagnostics</h2>
-          <div class="setting-row"><label for="diagnostics-toggle">Send error reports</label><input class="checkbox" id="diagnostics-toggle" type="checkbox"></div>
-          <p class="setting-note">Optional. Sends error codes and versions to help find failures. If you uninstall, the latest code, version, and time also reach the uninstall page. No chat text is sent.</p>
-          <button id="copy-diagnostics" class="secondary-button" type="button">Copy diagnostics</button>
-          <p class="setting-note">Copies recent detection and sound events. No chat text or chat URLs.</p>
-          <textarea id="diagnostic-output" class="hidden" readonly rows="6" aria-label="Diagnostic report"></textarea>
+          <h2 class="eyebrow" data-i18n="Diagnostics">Diagnostics</h2>
+          <div class="setting-row"><label for="diagnostics-toggle" data-i18n="Send error reports">Send error reports</label><input class="checkbox" id="diagnostics-toggle" type="checkbox"></div>
+          <p class="setting-note" data-i18n="Optional. Sends error codes and versions to help find failures. If you uninstall, the latest code, version, and time also reach the uninstall page. No chat text is sent.">Optional. Sends error codes and versions to help find failures. If you uninstall, the latest code, version, and time also reach the uninstall page. No chat text is sent.</p>
+          <button id="copy-diagnostics" class="secondary-button" type="button" data-i18n="Copy diagnostics">Copy diagnostics</button>
+          <p class="setting-note" data-i18n="Copies recent detection and sound events. No chat text or chat URLs.">Copies recent detection and sound events. No chat text or chat URLs.</p>
+          <textarea id="diagnostic-output" class="hidden" readonly rows="6" aria-label="Diagnostic report" data-i18n-aria-label="Diagnostic report"></textarea>
         </div>
 
 
@@ -95,11 +141,13 @@
 
     <div id="status-message" class="status status-panel hidden" role="status" aria-live="polite" aria-atomic="true"></div>
     <div class="footer">
-      <div class="links"><a target="_blank" rel="noopener noreferrer" id="review-link" href="https://chromewebstore.google.com/detail/chat-dinger-%E2%80%93-notificatio/kkpdpkhnioiapldpimpdlleonejkkddb/reviews">leave a review</a><a target="_blank" rel="noopener noreferrer" href="mailto:moochie@discofish.lol?subject=Chat%20Dinger%20Bug%20Report">report an issue</a></div>
+      <div class="links"><a target="_blank" rel="noopener noreferrer" id="review-link" href="https://chromewebstore.google.com/detail/chat-dinger-%E2%80%93-notificatio/kkpdpkhnioiapldpimpdlleonejkkddb/reviews" data-i18n="leave a review">leave a review</a><a target="_blank" rel="noopener noreferrer" href="mailto:moochie@discofish.lol?subject=Chat%20Dinger%20Bug%20Report" data-i18n="report an issue">report an issue</a></div>
     </div>
   </div>
   <script src="shared.js"></script>
   <script src="metrics.js"></script>
+  <script src="i18n.js"></script>
+  <script src="diagnostics.js"></script>
   <script src="popup.js"></script>
   <script src="popup-review.js"></script>
 </body>

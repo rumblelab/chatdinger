@@ -12,7 +12,9 @@ zip -q -r "$output" \
   manifest.json \
   shared.js \
   metrics.js \
+  i18n.js \
   detector.js \
+  diagnostics.js \
   background.js \
   content.js \
   offscreen.html \

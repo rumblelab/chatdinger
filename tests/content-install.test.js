@@ -39,7 +39,7 @@ async function harness(t, { legacy = false, pendingSettings = false } = {}) {
     window.document.querySelector('[data-composer-trailing]').append(button);
   }
   const inject = () => {
-    for (const file of ['shared.js', 'detector.js', 'content.js']) window.eval(readFileSync(file, 'utf8'));
+    for (const file of ['shared.js', 'detector.js', 'diagnostics.js', 'content.js']) window.eval(readFileSync(file, 'utf8'));
   };
   function tick(ms) {
     const end = time + ms;

@@ -1,6 +1,8 @@
 'use strict';
 
 const { SOUND_FILES, normalizeSettings } = ChatDingerShared;
+const locale = ChatDingerI18n.create();
+const t = locale.t;
 const SETUP_SOUNDS = ['soft-tap.wav', 'cryptic.wav', 'nylon.mp3', 'claude.mp3', 'coin.mp3', 'pew.wav'];
 const activeSound = document.getElementById('active-sound');
 const controls = document.getElementById('controls');
@@ -20,7 +22,7 @@ let saveQueue = Promise.resolve();
 let connectionCheck = null;
 
 function showSoundStatus(text, error = false) {
-  soundStatus.textContent = text;
+  soundStatus.textContent = t(text);
   soundStatus.dataset.error = String(error);
 }
 
@@ -90,7 +92,7 @@ async function runSoundTest({ automatic = false } = {}) {
   } finally {
     controls.disabled = false;
     testButton.disabled = false;
-    testButton.textContent = '▶ Test again';
+    testButton.textContent = t('▶ Test again');
   }
 }
 
@@ -131,8 +133,8 @@ function checkConnection() {
       const tabs = await getChatTabs();
       connectionStatus.hidden = true;
       if (!tabs.length) {
-        connectionTitle.textContent = 'Ready for a ChatGPT tab';
-        connectionDetail.textContent = 'Open ChatGPT to try your first response.';
+        connectionTitle.textContent = t('Ready for a ChatGPT tab');
+        connectionDetail.textContent = t('Open ChatGPT to try your first response.');
         return;
       }
       const states = await Promise.all(tabs.map(async tab => {
@@ -142,20 +144,20 @@ function checkConnection() {
       const activeCount = states.filter(state => state?.success && state.enabled && state.monitoring).length;
       connectionStatus.hidden = activeCount === tabs.length;
       if (activeCount) {
-        connectionTitle.textContent = `Chat Dinger is active in ${activeCount} ChatGPT ${activeCount === 1 ? 'tab' : 'tabs'}`;
-        connectionDetail.textContent = activeCount === tabs.length
+        connectionTitle.textContent = t(activeCount === 1 ? 'Chat Dinger is active in {n} ChatGPT tab' : 'Chat Dinger is active in {n} ChatGPT tabs', { n: activeCount });
+        connectionDetail.textContent = t(activeCount === tabs.length
           ? 'Start a response, then switch to another tab.'
-          : 'If another ChatGPT tab has no sound, open Chat Dinger in that tab and select Reconnect.';
+          : 'If another ChatGPT tab has no sound, open Chat Dinger in that tab and select Reconnect.');
       } else {
-        connectionTitle.textContent = 'ChatGPT alerts are not active yet';
-        connectionDetail.textContent = states.some(state => state?.success && !state.enabled)
+        connectionTitle.textContent = t('ChatGPT alerts are not active yet');
+        connectionDetail.textContent = t(states.some(state => state?.success && !state.enabled)
           ? 'Turn on Chat Dinger in the extension settings.'
-          : 'If ChatGPT has finished loading, open Chat Dinger in that tab and select Reconnect.';
+          : 'If ChatGPT has finished loading, open Chat Dinger in that tab and select Reconnect.');
       }
     } catch (_error) {
       connectionStatus.hidden = false;
-      connectionTitle.textContent = 'Could not check ChatGPT';
-      connectionDetail.textContent = 'Open ChatGPT, then return here to check again.';
+      connectionTitle.textContent = t('Could not check ChatGPT');
+      connectionDetail.textContent = t('Open ChatGPT, then return here to check again.');
     }
   })().finally(() => { connectionCheck = null; });
   return connectionCheck;
@@ -184,8 +186,8 @@ openButton.addEventListener('click', async () => {
     }
   } catch (_error) {
     connectionStatus.hidden = false;
-    connectionTitle.textContent = 'Could not finish setup';
-    connectionDetail.textContent = 'Try again, or open chatgpt.com in a new tab.';
+    connectionTitle.textContent = t('Could not finish setup');
+    connectionDetail.textContent = t('Try again, or open chatgpt.com in a new tab.');
   } finally {
     openButton.disabled = false;
   }
@@ -197,7 +199,8 @@ document.addEventListener('visibilitychange', () => {
 
 async function init() {
   try {
-    const { chatAlertSettings } = await chrome.storage.local.get('chatAlertSettings');
+    const { chatAlertSettings, uiLanguage } = await chrome.storage.local.get(['chatAlertSettings', ChatDingerI18n.LANGUAGE_KEY]);
+    locale.apply(document, uiLanguage);
     const settings = normalizeSettings(chatAlertSettings);
     const choices = SETUP_SOUNDS.map(value => SOUND_FILES.find(item => item.value === value));
     // Preserve an existing selection if someone opens setup again later.
@@ -207,7 +210,7 @@ async function init() {
     for (const item of choices) {
       const option = document.createElement('option');
       option.value = item.value;
-      option.textContent = item.label;
+      option.textContent = t(item.label);
       sound.appendChild(option);
     }
     activeSound.checked = settings.notifyOnActiveTab;

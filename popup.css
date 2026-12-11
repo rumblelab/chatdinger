@@ -149,3 +149,25 @@ input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; m
   .checkbox:checked::after { color: HighlightText; }
   .tabbtn[aria-selected="true"] { border-bottom-color: Highlight; }
 }
+
+.selector-group { display: block; }
+.selector-group[open] > :not(summary) { margin-top: 7px; }
+.selector-group > label, .selector-group > textarea { display: block; }
+.selector-group textarea { width: 100%; min-width: 0; resize: vertical; padding: 7px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); }
+.selector-group textarea[readonly] { color: var(--muted); }
+
+.diagnose-panel { margin: 0 0 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.diagnose-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.diagnose-panel .setting-note { margin: 5px 0; }
+#diagnose-report { width: 100%; margin-top: 6px; padding: 6px; background: var(--ink); color: var(--text); border: 1px solid var(--line); font-size: 10px; }
+
+.diagnostic-project-setting { margin: 8px 0 12px; }
+.diagnostic-project-setting .diagnose-row { margin-top: 5px; flex-wrap: nowrap; }
+#diagnostic-project { flex: 1; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); color: var(--text); }
+.diagnostic-project-setting #save-diagnostic-project { flex: 0 0 auto; margin-top: 0; }
+
+.language-select { width: auto; max-width: 55%; }
+.selector-group > summary { cursor: pointer; }
+.selector-group[open] > summary { margin-bottom: 8px; }
+.selector-group:not([open]) > :not(summary) { display: none; }
+.selector-group > .hidden { display: none; }

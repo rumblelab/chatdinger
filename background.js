@@ -1,4 +1,4 @@
-importScripts('shared.js');
+importScripts('shared.js', 'i18n.js');
 
 const {
   DEFAULT_SETTINGS,
@@ -152,7 +152,7 @@ function connectChatGPTTab(tabId) {
       }
       await chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
-        files: ['shared.js', 'detector.js', 'content.js'],
+        files: ['shared.js', 'detector.js', 'diagnostics.js', 'content.js'],
         world: 'ISOLATED'
       });
       const status = await chrome.tabs.sendMessage(tabId, { action: 'getStatus' }, { frameId: 0 });
@@ -411,7 +411,15 @@ async function handleNotificationSound(message, sender, sendResponse) {
         ? message.message.trim().slice(0, 240)
         : 'Your ChatGPT response is ready.';
       try {
-        notificationId = await createBackgroundNotification(title, body, sender.tab?.id);
+        // A preference read must never prevent an otherwise valid notification.
+        let language = 'en';
+        try {
+          const stored = await chrome.storage.local.get(ChatDingerI18n.LANGUAGE_KEY);
+          language = ChatDingerI18n.normalizeLanguage(stored[ChatDingerI18n.LANGUAGE_KEY]);
+        } catch {}
+        const localizedBody = body === 'Your ChatGPT response is ready.'
+          ? ChatDingerI18n.translate(language, body) : body;
+        notificationId = await createBackgroundNotification(title, localizedBody, sender.tab?.id);
       } catch (error) {
         notificationError = error.message;
         console.warn('Chat Dinger: The sound played, but the notification failed.', error);
