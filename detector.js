@@ -34,17 +34,17 @@
     return editor.closest('form, [data-composer-surface], [data-mobile-composer], [data-composer-footer-responsive]') || editor.parentElement;
   }
 
-  function findComposer(document) {
+  function findComposer(document, selectors = BUTTONS) {
     const composers = query(document, EDITORS).filter(visible).map(editor => ({ editor, root: composerRoot(editor) }));
     // ChatGPT can show two editors at once. With Canvas open, the large Canvas
     // editor comes first in the page and its container holds no control, so a
     // Brave session on October 13, 2026 never found Send or Stop. Prefer the
     // editor whose container holds a visible composer control.
-    return composers.find(({ root }) => BUTTONS.some(selector => query(root, selector).some(visible)))
+    return composers.find(({ root }) => selectors.some(selector => query(root, selector).some(visible)))
       || composers[0] || null;
   }
 
-  function create({ document, window, getButtonState, refresh, onComplete, onHealth = () => {}, now = Date.now }) {
+  function create({ document, window, getButtonState, refresh, onComplete, onHealth = () => {}, onTrace = null, now = Date.now }) {
     let selectors = [...BUTTONS];
     let enabled = true;
     let running = false;
@@ -110,8 +110,11 @@
     }
 
     function trace(event, details = {}) {
-      events.push({ ms: Math.max(0, now() - traceStart), event, ...details });
+      const entry = { ms: Math.max(0, now() - traceStart), event, ...details };
+      events.push(entry);
       if (events.length > 100) events.shift();
+      // Observational only: a diagnostic listener must not affect detection.
+      try { onTrace?.({ ...entry }); } catch {}
     }
 
     function signals(state) {
@@ -134,7 +137,7 @@
         footerRoot: Boolean(state.composer?.root?.hasAttribute('data-composer-footer-responsive')) };
     }
 
-    function findButton(composer = findComposer(document)) {
+    function findButton(composer = findComposer(document, selectors)) {
       const scope = composer?.root || document;
       let found = [...new Set(selectors.flatMap(selector => query(scope, selector)))];
       // When the composer container shows no control, add the visible controls
@@ -176,7 +179,7 @@
     }
 
     function snapshot() {
-      const composer = findComposer(document);
+      const composer = findComposer(document, selectors);
       const button = findButton(composer);
       const state = getButtonState(button);
       // A Working spinner can hold an active response, but cannot start one.
@@ -460,14 +463,14 @@
       const state = getButtonState(event.submitter);
       if (state.isGenerating || state.isVoice || state.uncertain || event.submitter?.disabled
         || event.submitter?.getAttribute('aria-disabled') === 'true') return;
-      const composer = findComposer(document);
+      const composer = findComposer(document, selectors);
       if (composer && (event.target === composer.root || event.target.contains(composer.editor))) submitIntent('submit');
     }
 
     function onKey(event) {
       const button = findButton();
       const state = getButtonState(button);
-      const editor = findComposer(document)?.editor;
+      const editor = findComposer(document, selectors)?.editor;
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing
         && editor?.contains(event.target)
         && visible(button) && state.isIdle && !state.isVoice && !state.uncertain && !button.disabled
@@ -487,7 +490,7 @@
         }
       }
       if (control.getAttribute('aria-label') === 'New chat') resetForNavigation('new_chat');
-      const composer = findComposer(document);
+      const composer = findComposer(document, selectors);
       if (!composer?.root.contains(control) || control !== findButton(composer)
         || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
       const state = getButtonState(control);
@@ -545,9 +548,9 @@
       window.navigation?.removeEventListener('currententrychange', onEntryChange);
     }
 
-    function getDiagnostics() {
-      reconcile();
-      return { build: BUILD, running, signals: signals(snapshot()),
+    function getDiagnostics({ scan = true } = {}) {
+      if (scan) reconcile();
+      return { build: BUILD, running, traceStartedAt: traceStart, signals: signals(snapshot()),
         controls: controlSummary(snapshot()),
         events: events.map(event => ({ ...event })) };
     }

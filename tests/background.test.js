@@ -234,6 +234,7 @@ function makeHarness(options = {}) {
   });
 
   vm.runInContext(sharedSource, context, { filename: 'shared.js' });
+  vm.runInContext(readFileSync(join(__dirname, '..', 'i18n.js'), 'utf8'), context, { filename: 'i18n.js' });
   vm.runInContext(backgroundSource, context, { filename: 'background.js' });
 
   async function dispatch(message, sender) {
@@ -590,7 +591,7 @@ test('fresh installation activates supported open tabs without reloading them', 
   chrome.tabs.reload = () => assert.fail('Installation must not reload a page.');
   await events.installed.listeners[0]({ reason: 'install' });
   assert.deepEqual(injected, [1, 2].map(tabId => ({
-    target: { tabId, frameIds: [0] }, files: ['shared.js', 'detector.js', 'content.js'], world: 'ISOLATED'
+    target: { tabId, frameIds: [0] }, files: ['shared.js', 'detector.js', 'diagnostics.js', 'content.js'], world: 'ISOLATED'
   })));
 });
 
@@ -616,7 +617,7 @@ test('updates connect open ChatGPT tabs without a refresh or setup page', async 
   chrome.tabs.create = () => assert.fail('An update must not open setup.');
   await events.installed.listeners[0]({ reason: 'update' });
   assert.equal(injected.length, 1);
-  assert.deepEqual(injected[0].files, ['shared.js', 'detector.js', 'content.js']);
+  assert.deepEqual(injected[0].files, ['shared.js', 'detector.js', 'diagnostics.js', 'content.js']);
 });
 
 test('popup reconnection shares one injection for simultaneous requests', async () => {
@@ -987,4 +988,17 @@ test('a new health code still requires the fixed allowlist', async () => {
   assert.equal(result.success, false);
   assert.equal(state.storage.lastDetectionFailure, undefined);
   assert.equal(state.fetchCalls.length, 0);
+});
+
+test('desktop notification honors Chinese UI language without changing playback', async () => {
+  const { dispatch, state } = makeHarness({
+    contextMode: 'modern-present', captureTimeouts: true,
+    storage: { uiLanguage: 'zh-CN', chatAlertSettings: {
+      enabled: true, volume: 0.7, selectedSound: 'ding.mp3',
+      notifyOnActiveTab: true, showSystemNotification: true
+    } }
+  });
+  const result = await dispatch({ action: 'playNotificationSound' }, contentSender(42));
+  assert.equal(result.audioStarted, true);
+  assert.equal(state.notificationCreates[0].settings.message, '你的 ChatGPT 回答已完成。');
 });

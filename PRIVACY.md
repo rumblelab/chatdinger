@@ -8,11 +8,11 @@ Chat Dinger detects when ChatGPT finishes a response. It then plays the sound th
 
 Chat Dinger stores these items in `chrome.storage.local`:
 
-- Your settings, such as the selected sound and volume.
+- Your settings, such as the selected sound, volume, interface language, and optional project name for diagnostic exports.
 - Whether you said that you heard the test sound during setup.
 - Local use totals, response times, streaks, and achievement state.
 - Whether the store review popup has appeared and whether the review link was clicked.
-- A cached list of ChatGPT interface selectors.
+- A cached list of ChatGPT interface selectors and user-authored local selector additions.
 - The time of the last selector update.
 - The latest detection failure and the time of the latest repair request.
 - Your error-report setting and the time of the latest report attempt.
@@ -60,6 +60,8 @@ The **Copy diagnostics** button copies recent detection events, sound results, a
 These events stay in the page memory until the page closes or refreshes.
 The report contains no chat text, chat URLs, or conversation identifiers.
 The button copies the report to your clipboard. It does not send the report to a server.
+
+The **Start diagnosis** button starts an optional, bounded recording in the current ChatGPT tab. It records selector rules and match counts, limited control attributes (unknown labels and IDs are redacted), detection state changes and sound outcomes. It does not collect chat text, input values, page URLs, conversation IDs, cookies or tokens. Recording ends on request or after 45 minutes; it is held in page memory, lost on refresh or close, and can be discarded. The report is copied or saved as a local JSON file only on request, never uploaded by the guided recorder. It also retains bounded detector transition events and failure/recovery checkpoints. The copy operation may produce a smaller report with explicit omission counts; saving the full JSON exports all retained evidence. A temporary numeric browser tab ID in extension session storage lets the popup reconnect to the original recording from another tab; no chat URL or conversation ID is stored there. The exported JSON includes a local configurable project name and a fixed English diagnostic instruction; these are not sent by automatic error reports or selector requests. Control attributes are filtered and length-limited, not guaranteed to be anonymous. Review the report before sharing, especially user-authored selectors and the project name. Existing optional error reports remain governed by their separate setting.
 
 ## Uninstall page
 

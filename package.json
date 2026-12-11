@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "validate": "node scripts/validate-release.mjs",
-    "check": "node --check shared.js && node --check metrics.js && node --check detector.js && node --check background.js && node --check content.js && node --check offscreen.js && node --check popup.js && node --check popup-review.js && node --check onboarding.js && npm run validate && npm test",
+    "check": "node --check shared.js && node --check metrics.js && node --check i18n.js && node --check detector.js && node --check diagnostics.js && node --check background.js && node --check content.js && node --check offscreen.js && node --check popup.js && node --check popup-review.js && node --check onboarding.js && npm run validate && npm test",
     "package": "npm run check && sh scripts/package-extension.sh"
   },
   "license": "MIT",

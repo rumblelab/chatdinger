@@ -30,7 +30,7 @@ if (typeof manifest.description !== 'string' || manifest.description.trim().leng
 }
 
 const referencedFiles = new Set([
-  'popup-review.js', 'popup.css', 'metrics.js', 'onboarding.html', 'onboarding.css', 'onboarding.js',
+  'popup-review.js', 'popup.css', 'metrics.js', 'i18n.js', 'onboarding.html', 'onboarding.css', 'onboarding.js',
   manifest.background?.service_worker,
   manifest.action?.default_popup,
   ...Object.values(manifest.icons || {}),

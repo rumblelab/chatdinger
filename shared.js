@@ -335,6 +335,16 @@
       && !/[\u0000-\u001f\u007f]/.test(value);
   }
 
+  // Local additions have their own budget and never consume the server's slots.
+  function validateLocalSelectors(values, document) {
+    if (!Array.isArray(values) || values.length > MAX_MAIN_SELECTORS) return null;
+    if (!values.every(value => isSelector(value) && value.length <= 240)) return null;
+    try {
+      for (const value of values) document.querySelector(value);
+    } catch { return null; }
+    return [...new Set(values)];
+  }
+
   function validateSelectorConfig(value) {
     if (!isPlainObject(value)) {
       return null;
@@ -486,6 +496,7 @@
     normalizeMetrics,
     applyCompletionToMetrics,
     validateSelectorConfig,
+    validateLocalSelectors,
     getChatGPTButtonState,
     selectorFingerprint
   });

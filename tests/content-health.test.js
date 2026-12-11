@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { JSDOM } = require('jsdom');
 
-async function harness(t, responses = [], { navigation = false, html } = {}) {
+async function harness(t, responses = [], { navigation = false, html, stored = {}, recoveryConfig } = {}) {
   const dom = new JSDOM(html || `<main><div data-composer-footer-responsive>
     <div data-composer-markdown contenteditable="true" role="textbox" aria-label="Ask ChatGPT" class="ProseMirror"></div>
     <div class="flex items-center"><span class="contents"><button class="flex items-center gap-1" aria-label="Dictate"></button></span>
@@ -42,11 +42,15 @@ async function harness(t, responses = [], { navigation = false, html } = {}) {
           if (response instanceof Error) throw response;
           return response;
         }
+        if (message.action === 'refreshSelectors' && recoveryConfig) {
+          stored.customSelectors = recoveryConfig;
+          return window.JSON.parse(JSON.stringify({ success: true, config: recoveryConfig }));
+        }
         return { success: true };
       } },
-    storage: { local: { get: async () => ({}) }, onChanged: { addListener: fn => { storageListener = fn; } } }
+    storage: { local: { get: async () => window.JSON.parse(JSON.stringify(stored)) }, onChanged: { addListener: fn => { storageListener = fn; } } }
   };
-  for (const file of ['shared.js', 'detector.js', 'content.js']) window.eval(readFileSync(file, 'utf8'));
+  for (const file of ['shared.js', 'detector.js', 'diagnostics.js', 'content.js']) window.eval(readFileSync(file, 'utf8'));
   t.after(() => { window.dispatchEvent(new window.PageTransitionEvent('pagehide')); window.close(); });
   function tick(milliseconds) {
     const end = time + milliseconds;
@@ -324,4 +328,157 @@ test('the reported Brave home push and uc replacement produce one confirmed soun
   assert.doesNotMatch(JSON.stringify(diagnostics), /PRIVATE|https?:/);
   await h.advance(15000);
   assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 1);
+});
+
+test('a configured local rule recognizes the Chinese stop button without old composer attributes', async t => {
+  const h = await harness(t, [], { stored: {
+    localMainButtonSelectors: ['button.size-token-button-composer[aria-label="停止"]']
+  } });
+  const old = h.window.document.querySelector('.bg-composer-primary');
+  old.hidden = true;
+  const stop = h.window.document.createElement('button');
+  stop.setAttribute('aria-label', '停止');
+  stop.className = 'size-token-button-composer bg-neutral-solid';
+  h.window.document.querySelector('main').appendChild(stop);
+  await h.advance(2000);
+  assert.equal(h.status().state, 'generating');
+  stop.remove();
+  old.hidden = false;
+  await h.advance(2000);
+  assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 1);
+});
+
+test('local rules survive server storage updates and successful automatic recovery', async t => {
+  const remote = JSON.parse(readFileSync('selectors.json', 'utf8'));
+  const stored = { localMainButtonSelectors: ['button[data-local-stop]'] };
+  const h = await harness(t, [], { stored, recoveryConfig: remote });
+  const old = h.window.document.querySelector('.bg-composer-primary');
+  old.remove();
+  await h.advance(15000);
+  assert.ok(h.messages.some(m => m.action === 'refreshSelectors'));
+  const stop = h.window.document.createElement('button');
+  stop.setAttribute('data-local-stop', '');
+  stop.setAttribute('aria-label', 'Stop');
+  h.window.document.querySelector('main').appendChild(stop);
+  await h.advance(2000);
+  assert.equal(h.status().state, 'generating');
+  h.storageListener({ customSelectors: { newValue: remote } }, 'local');
+  await h.advance(1000);
+  assert.equal(h.status().state, 'generating');
+  assert.equal(h.send({ action: 'getDiagnostics' }).selectorSources.localCount, 1);
+  stop.remove();
+  h.window.document.querySelector('[data-composer-footer-responsive]').appendChild(old);
+  await h.advance(2000);
+  assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 1);
+  h.storageListener({ localMainButtonSelectors: { newValue: [] } }, 'local');
+  assert.equal(h.send({ action: 'getDiagnostics' }).selectorSources.localCount, 0);
+});
+
+test('unrelated Chinese Stop control does not start a response', async t => {
+  const h = await harness(t, [], { stored: {
+    localMainButtonSelectors: ['button.size-token-button-composer[aria-label="停止"]']
+  } });
+  // Force the global fallback, where a broad Stop selector could false-trigger.
+  h.window.document.querySelector('.bg-composer-primary').remove();
+  const stop = h.window.document.createElement('button');
+  stop.setAttribute('aria-label', '停止');
+  h.window.document.querySelector('main').appendChild(stop);
+  await h.advance(2000);
+  assert.equal(h.status().isGenerating, false);
+  stop.remove();
+  await h.advance(2000);
+  assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 0);
+});
+
+test('server and local rules both work, and clearing local leaves server rules intact', async t => {
+  const remote = JSON.parse(readFileSync('selectors.json', 'utf8'));
+  remote.mainButtonSelectors = ['button[data-server-stop]'];
+  const h = await harness(t, [], { stored: {
+    customSelectors: remote, localMainButtonSelectors: ['button[data-local-stop]']
+  } });
+  const doc = h.window.document;
+  const old = doc.querySelector('.bg-composer-primary');
+  const stop = doc.createElement('button');
+  stop.setAttribute('aria-label', 'Stop');
+  for (const attribute of ['data-local-stop', 'data-server-stop']) {
+    old.remove();
+    stop.setAttribute(attribute, '');
+    doc.querySelector('main').appendChild(stop);
+    await h.advance(2000);
+    assert.equal(h.status().isGenerating, true);
+    stop.remove();
+    stop.removeAttribute(attribute);
+    doc.querySelector('[data-composer-footer-responsive]').appendChild(old);
+    await h.advance(2000);
+    if (attribute === 'data-local-stop') {
+      h.storageListener({ localMainButtonSelectors: { newValue: [] } }, 'local');
+    }
+  }
+  assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 2);
+  assert.equal(h.send({ action: 'getDiagnostics' }).selectorSources.localCount, 0);
+  assert.equal(h.send({ action: 'getDiagnostics' }).selectorSources.serverCount, 1);
+});
+
+test('guided diagnosis captures a missed control independently of configured rules', async t => {
+  const h = await harness(t);
+  const doc = h.window.document;
+  const old = doc.querySelector('.bg-composer-primary');
+  assert.equal(h.send({ action: 'startDiagnosticSession' }, { id: 'other' }), undefined);
+  assert.equal(h.send({ action: 'startDiagnosticSession' }).session.phase, 'recording');
+  old.remove();
+  const stop = doc.createElement('button');
+  stop.className = 'size-token-button-composer';
+  stop.setAttribute('aria-label', '停止生成');
+  stop.setAttribute('data-private', 'PRIVATE_TOKEN');
+  stop.textContent = 'PRIVATE_RESPONSE';
+  doc.querySelector('main').appendChild(stop);
+  await h.advance(2000);
+  stop.remove();
+  doc.querySelector('[data-composer-footer-responsive]').appendChild(old);
+  await h.advance(2000);
+  const result = h.send({ action: 'finishDiagnosticSession', heardSound: 'not_heard' });
+  assert.equal(result.session.phase, 'finished');
+  assert.equal(result.report.heardSound, 'not_heard');
+  assert.ok(result.report.samples.some(s => s.dom.controls.some(c => c.label === '停止生成' && c.isGenerating)));
+  assert.doesNotMatch(JSON.stringify(result.report), /PRIVATE_|https?:/);
+  assert.equal(h.send({ action: 'diagnosticSessionStatus' }).session.phase, 'finished');
+  assert.equal(h.send({ action: 'discardDiagnosticSession' }).session.phase, 'idle');
+});
+
+test('guided recording pins mid-response control loss, recovery and final ding', async t => {
+  const h = await harness(t);
+  const doc = h.window.document;
+  const button = doc.querySelector('.bg-composer-primary');
+  h.send({ action: 'startDiagnosticSession' });
+  button.setAttribute('aria-label', 'Stop');
+  await h.advance(2000);
+  assert.equal(h.status().state, 'generating');
+  button.remove();
+  await h.advance(15000);
+  assert.equal(h.status().code, 'controls_missing');
+  doc.querySelector('[data-composer-footer-responsive]').appendChild(button);
+  await h.advance(2000);
+  assert.equal(h.status().state, 'generating');
+  button.setAttribute('aria-label', 'Start Voice');
+  await h.advance(2000);
+  const report = h.send({ action: 'finishDiagnosticSession', heardSound: 'heard' }).report;
+  assert.ok(report.checkpoints.some(c => c.kind === 'controls_gap' && c.event.globalControls === 0));
+  assert.ok(report.checkpoints.some(c => c.kind === 'detection_failure' && c.event.code === 'controls_missing'));
+  assert.ok(report.checkpoints.some(c => c.kind === 'controls_restored'));
+  assert.ok(report.timeline.some(e => e.event === 'response_end'));
+  assert.ok(report.timeline.some(e => e.event === 'sound' && e.outcome === 'started'));
+  assert.equal(h.messages.filter(m => m.action === 'playNotificationSound').length, 1);
+});
+
+test('unconfigured Chinese stop control is not injected into the effective selector list', async t => {
+  const h = await harness(t);
+  const old = h.window.document.querySelector('.bg-composer-primary');
+  old.remove();
+  const stop = h.window.document.createElement('button');
+  stop.className = 'size-token-button-composer bg-neutral-solid';
+  stop.setAttribute('aria-label', '停止');
+  h.window.document.querySelector('main').appendChild(stop);
+  await h.advance(2000);
+  assert.equal(h.status().isGenerating, false);
+  assert.equal(h.send({ action: 'getDiagnostics' }).selectorSources.localCount, 0);
 });
